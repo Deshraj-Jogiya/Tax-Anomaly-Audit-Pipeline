@@ -59,6 +59,30 @@ and the comparison is recomputed on every run.
 
 **Source.** `exports/review_effort.csv`.
 
+## Where should the model's flag line sit, given the tax-rate rule?
+
+**Test.** `models/threshold_sweep.py` scores the ledger with the same Benford and Isolation Forest steps and moves the model's
+risk-score line from 40 to 80. For each line it counts the model's flags, their precision and recall against the 47 injected
+anomalies, and what the model catches that the tax-rate rule does not.
+
+| Risk-score line | Model flags | Precision | Recall | Anomalies caught beyond the rule | False alarms beyond the rule |
+|---|---|---|---|---|---|
+| 40 | 134 | 29.9% | 85.1% | 2 | 94 |
+| 50 | 58 | 44.8% | 55.3% | 0 | 32 |
+| 60 | 24 | 83.3% | 42.6% | 0 | 4 |
+| 65 (current) | 19 | 94.7% | 38.3% | 0 | 1 |
+| 70 | 13 | 100% | 27.7% | 0 | 0 |
+| 80 | 7 | 100% | 14.9% | 0 | 0 |
+
+**What it shows.** From a line of 45 upward the model never finds an anomaly the rule missed. Only at 40 does it pick up the 2
+anomalies the rule misses, and it brings 94 false alarms with them. The model's job here is ordering the review queue (the 43 entries
+instead of 1,108 above), not widening what gets caught.
+
+**Decision.** The line stays at 65: lowering it buys nothing until 40, where 2 extra catches cost 94 extra entries to review. The 2
+anomalies neither layer catches are the gap to close with a new rule, not a lower model line.
+
+**Source.** `exports/model_threshold_sweep.csv` (all nine lines), `models/threshold_sweep.py`, `tests/test_threshold_sweep.py`.
+
 ## Should validation run row by row or as column operations?
 
 **How it was tested.** The same validation checks (required fields, positive amount, date in the ledger year, account belongs to
